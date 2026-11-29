@@ -6,6 +6,55 @@ A source-grounded, bounded prospect discovery MVP that accepts natural-language 
 
 ---
 
+## Live Demo & Public Deployment
+
+The application is deployed on Render and verified live:
+
+- **Interactive Swagger UI:** [https://dxora-prospect-discovery-1.onrender.com/docs](https://dxora-prospect-discovery-1.onrender.com/docs)
+- **API Endpoint (`POST`):** [https://dxora-prospect-discovery-1.onrender.com/prospect-discovery](https://dxora-prospect-discovery-1.onrender.com/prospect-discovery)
+- **Health Check Endpoint (`GET`):** [https://dxora-prospect-discovery-1.onrender.com/healthz](https://dxora-prospect-discovery-1.onrender.com/healthz)
+
+> **Note on Free Instance Cold Starts:** The live deployment runs on a Render free web instance. If the service is inactive, the initial request may take 30–50 seconds while the container spins up. Subsequent requests respond within normal processing times (~6–8 seconds).
+
+### Try the Application
+
+You can test the public API directly via the Swagger UI or via `curl`:
+
+#### Option A: Via Swagger UI
+1. Open the [Live Swagger UI](https://dxora-prospect-discovery-1.onrender.com/docs).
+2. Expand the `POST /prospect-discovery` endpoint.
+3. Click **Try it out**.
+4. Enter the query payload in the request body:
+   ```json
+   {
+     "query": "Startup founders in London UK"
+   }
+   ```
+5. Click **Execute** to inspect the live structured JSON response.
+
+#### Option B: Via cURL
+```bash
+curl -X POST https://dxora-prospect-discovery-1.onrender.com/prospect-discovery \
+  -H "Content-Type: application/json" \
+  -d '{"query": "Startup founders in London UK"}'
+```
+
+### Production Deployment Verification
+
+The live Render deployment was verified with the following actual results:
+- **Health Check (`GET /healthz`):** `HTTP 200 OK` (`{"status":"ok"}`)
+- **Swagger Documentation (`GET /docs`):** `HTTP 200 OK`
+- **Prospect Discovery (`POST /prospect-discovery`):** `HTTP 200 OK`
+- **Live Test Query:** `"Startup founders in London UK"`
+- **Response `success`:** `true`
+- **Reported Prospects:** `6` source-grounded founders with associated LinkedIn profiles
+
+![Swagger UI Execution](FInal%20_output_screenshots/production_image_fastapi_tryit.png)
+
+![Live Response Output](FInal%20_output_screenshots/production_image_2_test_output.png)
+
+---
+
 ## 1. Project Objective & Problem Statement
 
 The goal of this application is to solve the prospect discovery challenge by discovering real people rather than generic articles or fabricated records:
