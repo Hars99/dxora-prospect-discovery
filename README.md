@@ -11,7 +11,6 @@ A source-grounded, bounded prospect discovery MVP that accepts natural-language 
 The application is deployed on Render and verified live:
 
 - **Interactive Swagger UI:** [https://dxora-prospect-discovery-1.onrender.com/docs](https://dxora-prospect-discovery-1.onrender.com/docs)
-- **API Endpoint (`POST`):** [https://dxora-prospect-discovery-1.onrender.com/prospect-discovery](https://dxora-prospect-discovery-1.onrender.com/prospect-discovery)
 - **Health Check Endpoint (`GET`):** [https://dxora-prospect-discovery-1.onrender.com/healthz](https://dxora-prospect-discovery-1.onrender.com/healthz)
 
 > **Note on Free Instance Cold Starts:** The live deployment runs on a Render free web instance. If the service is inactive, the initial request may take 30–50 seconds while the container spins up. Subsequent requests respond within normal processing times (~6–8 seconds).
