@@ -212,22 +212,28 @@ In accordance with Section 8 of the Dxora assignment, three major LLM providers 
 
 ### Model Comparison Table
 
-| Criteria | Groq (`openai/gpt-oss-20b`) | OpenAI (`gpt-4o-mini`) | Anthropic (`claude-3-haiku-20240307`) |
+| Criteria | Groq (`openai/gpt-oss-20b`) | OpenAI (`gpt-4o-mini`) | Anthropic (`claude-haiku-4-5-20251001`) |
 |---|---|---|---|
-| **Input Token Pricing** | **$0.075 / 1M tokens** *(Documented)* | $0.150 / 1M tokens *(Documented)* | $0.250 / 1M tokens *(Documented)* |
-| **Output Token Pricing** | **$0.300 / 1M tokens** *(Documented)* | $0.600 / 1M tokens *(Documented)* | $1.250 / 1M tokens *(Documented)* |
+| **Input Token Pricing** | **$0.075 / 1M tokens** *(Documented)* | $0.150 / 1M tokens *(Documented)* | $1.000 / 1M tokens *(Documented)* |
+| **Output Token Pricing** | **$0.300 / 1M tokens** *(Documented)* | $0.600 / 1M tokens *(Documented)* | $5.000 / 1M tokens *(Documented)* |
 | **Response Speed** | **~1,000 tokens/sec** *(Documented)*<br>Measured Pipeline: **~6.5s** | Not benchmarked in this project | Not benchmarked in this project |
 | **Context Window** | 131,072 tokens | 128,000 tokens | 200,000 tokens |
 | **Structured Output** | JSON Schema (`strict: True`) | Structured Outputs (`json_schema`) | Tool Use / Structured Outputs |
 | **Observed Usage** | ~3,800 in / ~1,100 out tokens/query *(Measured)* | Not measured in live test | Not measured in live test |
 | **Measured Search Cost** | ~$0.005 / discovery request *(Measured)* | Not measured in live test | Not measured in live test |
-| **Recommendation** | **Recommended & Selected** | Viable Secondary Fallback | Viable Alternative |
+| **Recommendation** | **Recommended & Selected** | Viable Secondary Fallback | Premium Alternative (Higher Cost) |
 
 > **Distinction Between Measured and Documented Performance:** Only Groq `openai/gpt-oss-20b` was executed and measured in the active live pipeline (averaging 7.0s total request latency and ~3,800 input / ~1,100 output tokens per query). OpenAI and Anthropic metrics are cited from official vendor documentation and pricing pages; they were not benchmarked in live discovery runs, and unsupported speed estimates have been omitted.
+>
+> **Official Model References:**
+> - [Groq Model & Pricing](https://console.groq.com/docs/model/openai/gpt-oss-20b)
+> - [OpenAI Models & Pricing](https://openai.com/api/pricing/)
+> - [Anthropic Claude Haiku 4.5 Overview](https://platform.claude.com/docs/en/models/haiku-4-5/overview)
+> - [Anthropic Model Deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations)
 
 ### Recommendation Rationale
 
-1. **Cost Efficiency:** Groq `openai/gpt-oss-20b` is 50% cheaper on input and 50% cheaper on output compared to `gpt-4o-mini`, and over 3x cheaper than Anthropic Claude 3 Haiku. Across our 5-query run, total LLM cost was under $0.003 USD.
+1. **Cost Efficiency:** Groq `openai/gpt-oss-20b` is 50% cheaper on input and 50% cheaper on output compared to `gpt-4o-mini`, and over 13x cheaper than Anthropic Claude Haiku 4.5 ($1.00 / $5.00 per 1M tokens). Across our 5-query run, total LLM cost was under $0.003 USD.
 2. **Execution Latency:** Groq's LPU inference architecture delivers rapid generation, allowing the 3 sequential LLM stages (intent parsing, candidate extraction, final evidence analysis) to complete in under 2 seconds of total LLM compute time per request.
 3. **Structured Reliability:** By configuring `reasoning_effort="low"`, `max_completion_tokens=3000`, and `response_format={"type": "json_schema", "json_schema": ...}` with `strict: True`, Groq reliably generates valid schema-compliant JSON without token exhaustion or JSON parsing errors.
 
