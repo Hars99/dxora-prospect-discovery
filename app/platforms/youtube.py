@@ -9,7 +9,7 @@ from app.platforms.serper import ProviderError
 async def search(query: str, settings: Settings, client: httpx.AsyncClient, usage: Usage) -> list[SourceHit]:
     if not settings.youtube_api_key:
         raise ProviderError("YouTube API key is missing")
-    if not usage.reserve_search("youtube"):
+    if not usage.reserve_youtube(settings.max_youtube_calls):
         return []
     try:
         response = await client.get("https://www.googleapis.com/youtube/v3/search", params={

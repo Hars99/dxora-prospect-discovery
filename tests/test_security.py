@@ -1,5 +1,6 @@
 import pytest
 import httpx
+from app.schemas import Platform
 from app.utils.urls import canonical_url, platform_for_url
 from app.utils.safe_fetch import fetch_public_html, UnsafeURL, FetchUnavailable
 
@@ -16,6 +17,26 @@ def test_valid_url_canonicalized():
     assert canonical_url("https://www.linkedin.com/in/jane-doe/?utm_source=x") == "https://www.linkedin.com/in/jane-doe"
     assert platform_for_url("https://linkedin.com/feed/") is None
     assert platform_for_url("https://instagram.com/p/XYZ/") is None
+
+def test_linkedin_trusted_country_subdomain_is_canonical_profile():
+    cases = [
+        "https://uk.linkedin.com/in/hector-campbell",
+        "https://uk.linkedin.com/in/neilcocker",
+        "https://uk.linkedin.com/in/anoukmoll",
+        "https://www.linkedin.com/in/rahimnathwani",
+    ]
+    for url in cases:
+        assert platform_for_url(url) == Platform.linkedin
+    assert canonical_url(cases[0]) == "https://www.linkedin.com/in/hector-campbell"
+    assert platform_for_url("https://linkedin.com.evil.example/in/hector-campbell") is None
+
+
+def test_facebook_and_threads_public_profile_shapes():
+    assert platform_for_url("https://www.facebook.com/jane.example") == Platform.facebook
+    assert platform_for_url("https://www.threads.net/@jane.example") == Platform.threads
+    assert platform_for_url("https://www.facebook.com/groups/example") is None
+    assert platform_for_url("https://threads.net/search") is None
+    assert platform_for_url("https://threads.net.evil.example/@jane") is None
 
 @pytest.mark.asyncio
 async def test_fetch_rejects_private_dns(monkeypatch):

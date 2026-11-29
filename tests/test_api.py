@@ -13,7 +13,7 @@ def test_422_error_contract():
 
 
 def test_success_contract(monkeypatch):
-    async def fake(request, settings, client):
+    async def fake(request, settings, client, audit=None):
         return DiscoveryResponse(query=request.query, total_prospects=0, prospects=[])
     monkeypatch.setattr("app.main.run_discovery", fake)
     with TestClient(app) as client:
@@ -23,7 +23,7 @@ def test_success_contract(monkeypatch):
 
 
 def test_all_providers_down_returns_503(monkeypatch):
-    async def fail(request, settings, client):
+    async def fail(request, settings, client, audit=None):
         raise DiscoveryUnavailable("No discovery source is currently available")
     monkeypatch.setattr("app.main.run_discovery", fail)
     with TestClient(app) as client:
@@ -33,7 +33,7 @@ def test_all_providers_down_returns_503(monkeypatch):
 
 
 def test_per_process_rate_limiter(monkeypatch):
-    async def fake(request, settings, client):
+    async def fake(request, settings, client, audit=None):
         return DiscoveryResponse(query=request.query, total_prospects=0, prospects=[])
     monkeypatch.setattr("app.main.run_discovery", fake)
     with TestClient(app) as client:

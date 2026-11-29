@@ -1,9 +1,12 @@
 """Public FastAPI app, exact success contract, safe error bodies and demo limiter."""
 import asyncio
+import json
 import logging
+import os
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from pathlib import Path
 import httpx
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.exceptions import RequestValidationError
@@ -15,6 +18,11 @@ from app.services.search_service import DiscoveryUnavailable
 from app.services.prospect_service import run_discovery
 
 logging.basicConfig(level=logging.INFO)
+# HTTPX includes complete request URLs in its INFO request logs.  Some provider APIs
+# (notably YouTube Data API) require a credential in the query string, so never emit
+# those request lines.  Application metrics log only counters and safe categories.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -27,6 +35,15 @@ async def lifespan(app: FastAPI):
     await app.state.client.aclose()
 
 app = FastAPI(title="AI-Powered Multi-Platform Prospect Discovery API", version="1.0.0", lifespan=lifespan)
+
+
+def write_private_diagnostic(audit: dict | None) -> None:
+    """Opt-in local audit only; never add diagnostics to the public response."""
+    if audit is None or os.getenv("WRITE_PRIVATE_DIAGNOSTIC") != "1":
+        return
+    destination = Path("docs/private_endpoint_diagnostic.json")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps(audit, indent=2, ensure_ascii=False), encoding="utf-8")
 
 @app.exception_handler(RequestValidationError)
 async def on_invalid_request(request: Request, exc: RequestValidationError):
@@ -60,10 +77,18 @@ async def health():
 @app.post("/prospect-discovery", response_model=DiscoveryResponse,
           responses={422: {"model": ErrorResponse}, 429: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
 async def prospect_discovery(body: DiscoveryRequest, request: Request) -> DiscoveryResponse:
+    audit: dict | None = {} if os.getenv("WRITE_PRIVATE_DIAGNOSTIC") == "1" else None
     try:
-        return await asyncio.wait_for(run_discovery(body, request.app.state.settings,
-            request.app.state.client), timeout=request.app.state.settings.request_budget_seconds)
+        response = await asyncio.wait_for(run_discovery(body, request.app.state.settings,
+            request.app.state.client, audit), timeout=request.app.state.settings.request_budget_seconds)
+        write_private_diagnostic(audit)
+        return response
     except (LLMUnavailable, DiscoveryUnavailable) as exc:
+        write_private_diagnostic(audit)
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except (asyncio.TimeoutError, httpx.HTTPError) as exc:
+        write_private_diagnostic(audit)
         raise HTTPException(status_code=503, detail="Discovery service temporarily unavailable or timed out") from exc
+    except Exception:
+        write_private_diagnostic(audit)
+        raise

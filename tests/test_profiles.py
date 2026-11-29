@@ -1,6 +1,8 @@
 from app.schemas import Candidate, ProfileEvidence, Platform
 from app.services.deduplication_service import consolidate
 from app.services.profile_extractor import extract_first_party_links
+from app.services.relevance_service import metadata_cross_links
+from app.schemas import QueryIntent, Location, SourceHit
 from app.utils.contacts import contact_from_uri
 
 
@@ -67,3 +69,49 @@ def test_invalid_contacts_rejected():
     assert contact_from_uri("mailto:not-an-email") is None
     assert contact_from_uri("tel:12345") is None
     assert contact_from_uri("https://wa.me/notanumber") is None
+
+
+def test_profile_metadata_explicit_link_is_cross_platform_evidence():
+    c = candidate("Jane Doe", "https://x.com/janedoe", Platform.x)
+    intent = QueryIntent(audience="startup founders", interest="startups",
+        location=Location(city="London", country="UK"), search_terms=["startup founder"])
+    hit = SourceHit(url=c.anchor_url, title="Jane Doe, Founder and CEO (@janedoe) / X",
+        snippet="Founder of Rocket Labs. Location: London. linkedin.com/in/jane-doe", provider="fixture")
+    links = metadata_cross_links(hit, c, intent)
+    assert len(links) == 1
+    assert links[0].platform == Platform.linkedin
+    assert links[0].level == "E3"
+
+
+def test_same_name_without_explicit_link_is_not_attached():
+    c = candidate("Jane Doe", "https://x.com/janedoe", Platform.x)
+    intent = QueryIntent(audience="startup founders", interest="startups",
+        location=Location(city="London", country="UK"), search_terms=["startup founder"])
+    hit = SourceHit(url=c.anchor_url, title="Jane Doe, Founder (@janedoe) / X",
+        snippet="Founder in London. Find more people on LinkedIn.", provider="fixture")
+    assert metadata_cross_links(hit, c, intent) == []
+
+
+def test_person_bio_excludes_footer_contacts_and_other_staff():
+    c = candidate("Jane Doe", "https://example.org/team/jane-doe", Platform.google)
+    html = '''<main><h1>Jane Doe</h1><p>Jane founded ExampleStartup.</p>
+    <a href="https://x.com/janedoe">Jane's X</a>
+    <footer><a href="mailto:support@example.org">Support</a>
+    <a href="https://instagram.com/otherperson">Team Instagram</a></footer></main>'''
+    result = extract_first_party_links(html, c.anchor_url, c)
+    assert {link.url for link in result.profiles} == {"https://x.com/janedoe"}
+    assert result.contacts == []
+
+
+def test_person_bio_explicit_plain_email_is_attributed():
+    c = candidate("Jane Doe", "https://example.org/team/jane-doe", Platform.google)
+    result = extract_first_party_links('<main><h1>Jane Doe</h1><p>Email: jane@example.org</p></main>', c.anchor_url, c)
+    assert [(item.platform, item.link) for item in result.contacts] == [(Platform.email, "mailto:jane@example.org")]
+
+
+def test_cross_link_pattern_rejects_deceptive_hostname():
+    c = candidate("Jane Doe", "https://x.com/janedoe", Platform.x)
+    intent = QueryIntent(audience="startup founders", search_terms=["startup founder"])
+    hit = SourceHit(url=c.anchor_url, title="Jane Doe - X", provider="fixture",
+                    snippet="Founder. https://linkedin.com.evil.example/in/jane-doe")
+    assert metadata_cross_links(hit, c, intent) == []

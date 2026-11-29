@@ -24,10 +24,10 @@ async def resolve_public_ip(host: str) -> str:
     try:
         records = await asyncio.get_running_loop().getaddrinfo(host, 443, type=socket.SOCK_STREAM)
     except OSError as exc:
-        raise FetchUnavailable("DNS resolution failed") from exc
+        raise FetchUnavailable("dns_resolution_failed") from exc
     addresses = [ipaddress.ip_address(record[4][0]) for record in records]
     if not addresses:
-        raise FetchUnavailable("No DNS addresses")
+        raise FetchUnavailable("no_dns_addresses")
     if any(not addr.is_global or addr.is_multicast or addr.is_reserved for addr in addresses):
         raise UnsafeURL("Hostname resolves to a non-public IP")
     return str(next((addr for addr in addresses if addr.version == 4), addresses[0]))
@@ -55,7 +55,7 @@ async def fetch_public_html(raw_url: str, client: httpx.AsyncClient, timeout: fl
                 if response.is_redirect:
                     target = response.headers.get("location")
                     if not target:
-                        raise FetchUnavailable("Redirect without location")
+                        raise FetchUnavailable("redirect_without_location")
                     current = canonical_url(urljoin(current, target))
                     if not current:
                         raise UnsafeURL("Unsafe redirect")
@@ -63,15 +63,19 @@ async def fetch_public_html(raw_url: str, client: httpx.AsyncClient, timeout: fl
                 response.raise_for_status()
                 content_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
                 if content_type not in {"text/html", "application/xhtml+xml"}:
-                    raise FetchUnavailable("Not an HTML page")
+                    raise FetchUnavailable("not_html")
                 if response.headers.get("content-encoding", "identity").lower() != "identity":
-                    raise FetchUnavailable("Unexpected compressed data")
+                    raise FetchUnavailable("unsupported_content_encoding")
                 body = bytearray()
                 async for block in response.aiter_raw(chunk_size=8192):
                     if len(body) + len(block) > MAX_BYTES:
-                        raise FetchUnavailable("Page too large")
+                        raise FetchUnavailable("page_too_large")
                     body.extend(block)
                 return body.decode(response.encoding or "utf-8", errors="replace")
+        except httpx.TimeoutException as exc:
+            raise FetchUnavailable("timeout") from exc
+        except httpx.HTTPStatusError as exc:
+            raise FetchUnavailable(f"http_{exc.response.status_code}") from exc
         except httpx.HTTPError as exc:
-            raise FetchUnavailable("Site unavailable") from exc
-    raise FetchUnavailable("Redirect limit exceeded")
+            raise FetchUnavailable("network_error") from exc
+    raise FetchUnavailable("redirect_limit_exceeded")

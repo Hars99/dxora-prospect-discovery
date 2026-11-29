@@ -9,7 +9,7 @@ class ProviderError(RuntimeError):
 
 async def search(query: str, settings: Settings, client: httpx.AsyncClient, usage: Usage) -> list[SourceHit]:
     if not settings.serper_api_key:
-        raise ProviderError("Serper API key is missing")
+        raise ProviderError("configuration_error")
     if not usage.reserve_search("serper"):
         return []
     try:
@@ -31,5 +31,11 @@ async def search(query: str, settings: Settings, client: httpx.AsyncClient, usag
             if isinstance(url, str) and isinstance(title, str):
                 hits.append(SourceHit(url=url, title=title[:300], snippet=str(item.get("snippet", ""))[:1500], provider="serper", search_query=query))
         return hits
-    except (httpx.HTTPError, ValueError, TypeError) as exc:
-        raise ProviderError("Google results search failed") from exc
+    except httpx.TimeoutException as exc:
+        raise ProviderError("timeout") from exc
+    except httpx.HTTPStatusError as exc:
+        raise ProviderError(f"http_{exc.response.status_code}") from exc
+    except httpx.HTTPError as exc:
+        raise ProviderError("network_error") from exc
+    except (ValueError, TypeError) as exc:
+        raise ProviderError("invalid_response") from exc

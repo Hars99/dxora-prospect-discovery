@@ -1,0 +1,38 @@
+[
+  {
+    "query": "Architects in Berlin Germany",
+    "intent": {"audience": "architects", "location": {"city": "Berlin", "country": "Germany"}, "search_terms": ["architect"]},
+    "hits": [{"url": "https://example.org/bio/mara-chen", "title": "Mara Chen - Architect", "snippet": "Mara Chen is an architect based in Berlin."}],
+    "qualified": ["Mara Chen"]
+  },
+  {
+    "query": "Bakery owners in Paris France",
+    "intent": {"audience": "bakery owners", "location": {"city": "Paris", "country": "France"}, "search_terms": ["bakery owner"]},
+    "hits": [{"url": "https://willowbakery.example/about", "title": "Willow Bakery | About", "snippet": "Owned by Lily Perez. Willow Bakery operates in Paris."}],
+    "qualified": ["Lily Perez"]
+  },
+  {
+    "query": "Photography enthusiasts in Lisbon Portugal",
+    "intent": {"audience": "photography enthusiasts", "location": {"city": "Lisbon", "country": "Portugal"}, "search_terms": ["photography"]},
+    "hits": [{"url": "https://profiles.example/bio/nina-vale", "title": "Nina Vale - Photographer", "snippet": "Nina Vale is a photography enthusiast based in Lisbon."}],
+    "qualified": ["Nina Vale"]
+  },
+  {
+    "query": "Football fans in Seattle USA",
+    "intent": {"audience": "football fans", "location": {"city": "Seattle", "country": "USA"}, "search_terms": ["football"]},
+    "hits": [{"url": "https://falcons.example/", "title": "River Falcons", "snippet": "River Falcons are a professional football team based in Seattle. Football fans follow the club."}],
+    "qualified": []
+  },
+  {
+    "query": "Architects in New York USA",
+    "intent": {"audience": "architects", "location": {"city": "New York", "country": "USA"}, "search_terms": ["architect"]},
+    "hits": [{"url": "https://profiles.example/bio/mira-shaw", "title": "Mira Shaw - Architect", "snippet": "Mira Shaw is an architect based in New York State."}],
+    "qualified": []
+  },
+  {
+    "query": "Founders in Toronto Canada",
+    "intent": {"audience": "startup founders", "location": {"city": "Toronto", "country": "Canada"}, "search_terms": ["startup founder"]},
+    "hits": [{"url": "https://interviews.example/article/omar-reed", "title": "Meet Omar Reed, Founder of Prism Labs", "snippet": "Omar Reed founded Prism Labs, a startup. The company serves Toronto clients."}],
+    "qualified": ["Omar Reed"]
+  }
+]

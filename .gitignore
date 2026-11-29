@@ -11,5 +11,5 @@ __pycache__/
 .vscode/
 coverage.xml
 htmlcov/
-docs/private_*.csv
-docs/private_*.json
+baseline/
+docs/

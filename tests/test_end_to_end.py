@@ -10,7 +10,7 @@ CASES = [
     ("Football lovers in Washington DC in USA", "football lovers", "football", "football fans", "Washington DC", "USA", "football fan and community organizer based in Washington DC"),
     ("Digital marketing agency owners in New York USA", "digital marketing agency owners", "digital marketing", "digital marketing agency owner", "New York", "USA", "founder and owner of a digital marketing agency in New York"),
     ("Startup founders in London UK", "startup founders", "startups", "startup founder", "London", "UK", "startup founder and CEO based in London"),
-    ("Cricket lovers in Ahmedabad India", "cricket lovers", "cricket", "cricket fans", "Ahmedabad", "India", "cricket fan club and cricket community in Ahmedabad India"),
+    ("Cricket lovers in Ahmedabad India", "cricket lovers", "cricket", "cricket fans", "Ahmedabad", "India", "Jordan Example is a cricket fan based in Ahmedabad India"),
     ("Restaurant owners in Dubai UAE", "restaurant owners", "restaurants", "restaurant owners", "Dubai", "UAE", "owner of a restaurant in Dubai UAE"),
 ]
 

@@ -35,6 +35,17 @@ async def test_youtube_does_not_invent_channel_id():
     assert len(hits) == 1
     assert hits[0].url == "https://www.youtube.com/channel/" + "UC" + "1" * 22
 
+
+@pytest.mark.asyncio
+async def test_youtube_quota_does_not_consume_web_search_budget():
+    settings = Settings(youtube_api_key="dummy", max_search_calls=1, max_youtube_calls=1)
+    usage = Usage(1)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"items": []}))) as client:
+        await youtube.search("football fans", settings, client, usage)
+    assert usage.search_calls == 0
+    assert usage.youtube_calls == 1
+    assert usage.as_log()["youtube_quota_units_estimate"] == 1
+
 @pytest.mark.asyncio
 async def test_all_sources_missing_reports_unavailable(london_intent):
     settings = Settings()

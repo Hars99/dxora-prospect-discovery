@@ -10,7 +10,7 @@ ORDER = {"A": 0, "B": 1, "C": 2, "X": 3}
 
 def consolidate(candidates: list[Candidate], limit: int, prefer_people: bool = True) -> tuple[list[Prospect], dict[str, int]]:
     ranked = sorted(candidates, key=lambda c: (
-        (c.kind != "individual") if prefer_people else False, ORDER.get(c.location_bucket, 4),
+        (c.kind != "individual") if prefer_people else False, ORDER.get(c.location_bucket, 4), -c.score,
         -len({p.platform for p in c.profiles if p.level in {"E2", "E3"}}),
         -sum(p.level == "E3" for p in c.profiles),
     ))
@@ -24,6 +24,8 @@ def consolidate(candidates: list[Candidate], limit: int, prefer_people: bool = T
             # Cross-link merge only when one side is a first-party E3 proof OR exact anchor.
             group = groups[group_index]
             if (any(c.anchor_url == candidate.anchor_url for c in group)
+                    or any(c.name.casefold() == candidate.name.casefold() and
+                           {canonical_url(p.url) for p in c.profiles} & urls for c in group)
                     or any(p.level == "E3" and canonical_url(p.url) in seen_by_url for p in candidate.profiles)
                     or any(p.level == "E3" and canonical_url(p.url) in urls for c in group for p in c.profiles)):
                 # Do not mix business and personal identities.

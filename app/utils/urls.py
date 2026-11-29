@@ -14,6 +14,9 @@ HOSTS = {
     "threads.net": Platform.threads,
     "threads.com": Platform.threads,
 }
+TRUSTED_SOCIAL_SUBDOMAINS = {
+    "linkedin.com": {"www", "uk", "in"},
+}
 BLOCKED = {"localhost", "localhost.localdomain", "metadata.google.internal"}
 SOCIAL_RESERVED = {
     Platform.linkedin: {"feed", "jobs", "company", "posts", "groups", "learning", "search"},
@@ -27,9 +30,17 @@ SOCIAL_RESERVED = {
 
 def known_domain(host: str) -> str:
     host = host.lower().strip(".")
+    # Only canonicalize explicitly trusted social subdomains.  This prevents a
+    # deceptive host such as linkedin.com.evil.example from ever matching LinkedIn.
+    for domain, subdomains in TRUSTED_SOCIAL_SUBDOMAINS.items():
+        if host in {f"{sub}.{domain}" for sub in subdomains}:
+            return domain
+    if re.fullmatch(r"[a-z]{2}\.linkedin\.com", host):
+        return "linkedin.com"
     for prefix in ("www.", "m.", "mobile."):
         if host.startswith(prefix):
-            return host[len(prefix):]
+            host = host[len(prefix):]
+            break
     return host
 
 
@@ -41,6 +52,10 @@ def canonical_url(raw: str) -> str | None:
         if parsed.port not in (None, 443):
             return None
         host = parsed.hostname.lower().rstrip(".")
+        # Preserve the existing www canonical form while treating the trusted UK
+        # LinkedIn host as the same profile identity.
+        if re.fullmatch(r"[a-z]{2}\.linkedin\.com", host):
+            host = "www.linkedin.com"
         if host in BLOCKED or not re.fullmatch(r"[a-z0-9.-]+", host):
             return None
         if "." not in host or ".." in host or len(host) > 253:
@@ -85,7 +100,7 @@ def platform_for_url(raw: str, kind: str = "individual") -> Platform | None:
     if first in SOCIAL_RESERVED.get(platform, set()):
         return None
     if platform == Platform.linkedin:
-        if len(segments) == 2 and first == "in":
+        if kind == "individual" and len(segments) == 2 and first == "in":
             return platform
         if kind == "business" and len(segments) == 2 and first == "company":
             return platform

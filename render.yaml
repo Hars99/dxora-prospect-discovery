@@ -9,7 +9,13 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.11
-      - key: OPENAI_API_KEY
+      - key: LLM_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
         sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
       - key: SERPER_API_KEY
+        sync: false
+      - key: SERPAPI_API_KEY
         sync: false
